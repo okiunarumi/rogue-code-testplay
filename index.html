@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ROGUE CODE テストプレイ 受付</title>
+<meta name="claude:search" content="プログラミング学習ローグライクカードゲーム「ROGUE CODE」のテストプレイ用の案内ページ。参加者番号を入れ、試遊前アンケート、ゲーム、試遊後アンケートの順に進む。暗い紺色の画面に手順カードが並ぶ。">
+<style>
+:root{--ink:#12304f;--sub:#46688a;--acc:#1b86cf;--ok:#2c9a46;--warn:#b25f00;--line:rgba(70,150,210,.45)}
+*{box-sizing:border-box}
+html{min-height:100%}
+body{margin:0;color:var(--ink);font:16px/1.7 "Segoe UI","Hiragino Sans","Yu Gothic UI","Yu Gothic",system-ui,sans-serif;min-height:100vh;
+ background:
+  radial-gradient(520px 320px at 12% 8%,rgba(255,255,255,.75),transparent 70%),
+  radial-gradient(700px 380px at 88% 18%,rgba(255,255,255,.5),transparent 70%),
+  radial-gradient(900px 260px at 50% 108%,rgba(120,210,90,.75),transparent 70%),
+  radial-gradient(420px 260px at 92% 4%,rgba(255,236,120,.85),transparent 70%),linear-gradient(180deg,#1f8fee 0%,#4bb6f8 30%,#9be0fb 56%,#d3f6c2 80%,#6fcc4a 100%) fixed}
+body::before,body::after{content:"";position:fixed;border-radius:50%;pointer-events:none;z-index:0;
+ background:radial-gradient(circle at 32% 28%,rgba(255,255,255,.95),rgba(255,255,255,.25) 38%,rgba(170,225,255,.18) 62%,rgba(255,255,255,.55) 100%);
+ box-shadow:inset 0 0 12px rgba(255,255,255,.7),0 0 18px rgba(255,255,255,.25)}
+body::before{width:150px;height:150px;left:-40px;top:55vh}
+body::after{width:90px;height:90px;right:6vw;top:30vh}
+.bubbles{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+.bubbles i{position:absolute;border-radius:50%;background:radial-gradient(circle at 30% 26%,rgba(255,255,255,.95),rgba(255,255,255,.2) 36%,var(--c) 64%,rgba(255,255,255,.5) 100%);box-shadow:inset 0 0 10px rgba(255,255,255,.7),0 0 16px var(--c);opacity:.8}
+.bubbles i:nth-child(1){--c:rgba(255,200,80,.5);width:70px;height:70px;left:4vw;top:12vh}
+.bubbles i:nth-child(2){--c:rgba(120,230,110,.5);width:110px;height:110px;right:3vw;top:48vh}
+.bubbles i:nth-child(3){--c:rgba(250,130,230,.45);width:56px;height:56px;left:9vw;top:70vh}
+.bubbles i:nth-child(4){--c:rgba(90,200,255,.5);width:130px;height:130px;right:9vw;top:78vh}
+.bubbles i:nth-child(5){--c:rgba(255,140,100,.45);width:44px;height:44px;right:14vw;top:10vh}
+.bubbles i:nth-child(6){--c:rgba(160,120,255,.45);width:80px;height:80px;left:2vw;top:42vh}
+main{position:relative;z-index:1;max-width:740px;margin:0 auto;padding:30px 18px 60px}
+h1{font-size:28px;margin:0 0 4px;letter-spacing:.03em;font-weight:600;color:#fff;text-shadow:0 1px 0 rgba(0,70,130,.55),0 0 14px rgba(0,110,200,.55),0 2px 6px rgba(0,60,120,.4)}
+h1 span{background:linear-gradient(90deg,#ffe36a,#ff9d3d,#ff6fd0,#8fe9ff);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none;filter:drop-shadow(0 1px 0 rgba(0,70,130,.6))}
+.lead{color:#0e3a63;margin:0 0 22px;text-shadow:0 1px 0 rgba(255,255,255,.7)}
+.card{position:relative;margin:16px 0;padding:0 18px 16px;border-radius:14px;
+ background:linear-gradient(180deg,rgba(255,255,255,.80) 0%,rgba(240,250,255,.62) 100%);
+ border:1px solid rgba(255,255,255,.9);
+ box-shadow:0 10px 26px rgba(8,60,115,.28),inset 0 0 0 1px rgba(110,180,230,.4),inset 0 1px 0 #fff;
+ -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);transition:opacity .2s,filter .2s}
+.card{--o1:#52b8f5;--o2:#1673c4;--t1:rgba(255,255,255,.95);--t2:rgba(190,228,252,.8);--t3:rgba(160,210,245,.75);--b1:#a6e6ff;--b2:#4cb8ee;--b3:#1790dc;--b4:#5fcdf7;--bd:#1766a3;--bs:rgba(0,70,130,.6)}
+#s1{--o1:#8be86b;--o2:#1f9a2a;--t2:rgba(198,246,178,.85);--t3:rgba(150,225,130,.8);--b1:#c6ff9e;--b2:#6bd44a;--b3:#2aa22a;--b4:#8fe36a;--bd:#1d7d22;--bs:rgba(0,90,20,.6)}
+#s2{--o1:#ffc65a;--o2:#e0700a;--t2:rgba(255,230,170,.9);--t3:rgba(255,200,110,.8);--b1:#ffe08a;--b2:#ffad33;--b3:#ef7d0a;--b4:#ffc260;--bd:#b4580a;--bs:rgba(130,60,0,.6)}
+#s3{--o1:#f59be8;--o2:#a8279b;--t2:rgba(250,206,244,.9);--t3:rgba(236,160,228,.8);--b1:#ffc2f4;--b2:#e46ad6;--b3:#b92aa9;--b4:#f08ae3;--bd:#8a1d7e;--bs:rgba(110,0,100,.6)}
+#s0{--o1:#52b8f5;--o2:#1673c4}
+.card.locked{opacity:.62;filter:saturate(.45)}
+.card.done{box-shadow:0 10px 26px rgba(8,90,50,.25),inset 0 0 0 1px rgba(80,190,110,.6),inset 0 1px 0 #fff}
+.hd{display:flex;align-items:center;gap:10px;margin:0 -18px 12px;padding:9px 16px;font-size:18px;font-weight:600;color:#0c3355;
+ border-radius:13px 13px 0 0;border-bottom:1px solid rgba(70,140,200,.4);
+ background:linear-gradient(180deg,var(--t1) 0%,var(--t2) 48%,var(--t3) 52%,var(--t2) 100%);
+ text-shadow:0 0 8px rgba(255,255,255,.95)}
+.num{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;flex:none;font-weight:700;color:#fff;font-size:15px;text-shadow:0 1px 1px rgba(0,50,100,.6);
+ background:radial-gradient(circle at 50% 18%,rgba(255,255,255,.85) 0%,rgba(255,255,255,0) 46%),linear-gradient(180deg,var(--o1),var(--o2));
+ box-shadow:0 1px 3px rgba(0,50,100,.5),inset 0 -2px 4px rgba(0,60,130,.45),inset 0 0 0 1px rgba(255,255,255,.55)}
+.done .num{background:radial-gradient(circle at 50% 18%,rgba(255,255,255,.85) 0%,rgba(255,255,255,0) 46%),linear-gradient(180deg,#7ae67a,#1f8a2a)}
+.done .num::after{content:'';position:absolute}
+.meta{color:var(--sub);font-size:14px;margin:0 0 10px}
+a.btn,button.btn{display:inline-block;color:#fff;text-decoration:none;font-weight:600;font-size:16px;cursor:pointer;
+ border:1px solid var(--bd);border-radius:999px;padding:9px 22px;font-family:inherit;text-shadow:0 -1px 0 var(--bs);
+ background:linear-gradient(180deg,var(--b1) 0%,var(--b2) 47%,var(--b3) 52%,var(--b4) 100%);
+ box-shadow:0 2px 5px rgba(0,60,120,.35),inset 0 1px 0 rgba(255,255,255,.9),inset 0 -1px 0 rgba(255,255,255,.25)}
+a.btn:hover,button.btn:hover{filter:brightness(1.07) saturate(1.1)}
+a.btn:active,button.btn:active{filter:brightness(.95);box-shadow:0 1px 2px rgba(0,60,120,.4),inset 0 2px 4px rgba(0,60,130,.35)}
+button.btn.ghost{color:#0f5d99;text-shadow:0 1px 0 #fff;border-color:#86b9de;
+ background:linear-gradient(180deg,#ffffff 0%,#e6f3fc 48%,#cfe6f6 52%,#eef8ff 100%)}
+.locked button.btn,.locked .chk,.locked input[type=checkbox]{pointer-events:none}
+.locked a.btn,.locked button.btn:not(.ghost){pointer-events:none;color:#e8eef5;border-color:#8aa0b5;text-shadow:none;background:linear-gradient(180deg,#d4dde6,#a9b8c6 50%,#9aabbb 52%,#c3d0db)}
+input[type=text]{background:#fff;color:var(--ink);border:1px solid #7fb2d8;border-radius:8px;padding:9px 12px;font-size:18px;width:9em;font-family:inherit;box-shadow:inset 0 2px 4px rgba(0,60,110,.18)}
+input[type=text]:focus{outline:none;border-color:#2b95e0;box-shadow:inset 0 2px 4px rgba(0,60,110,.18),0 0 0 3px rgba(80,180,250,.35)}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.pid{font-size:22px;font-weight:700;color:#0c5ea5;letter-spacing:.06em}
+.note{background:linear-gradient(180deg,rgba(255,255,255,.7),rgba(232,245,255,.6));border:1px solid rgba(120,185,230,.55);border-left:4px solid #f0a020;padding:8px 12px;border-radius:8px;margin:10px 0 0;font-size:14px;color:#2f5173}
+.chk{display:flex;gap:8px;align-items:center;margin-top:10px;font-size:14px;color:var(--sub);cursor:pointer}
+.chk input{width:18px;height:18px;accent-color:#2c9a46}
+.opt{border-style:solid}
+footer{color:#0e3a63;font-size:13px;margin-top:26px;text-shadow:0 1px 0 rgba(255,255,255,.6)}
+button.link{background:none;border:0;color:#0f5d99;text-decoration:underline;cursor:pointer;font-size:13px;padding:0;font-family:inherit}
+code{background:rgba(255,255,255,.75);border:1px solid rgba(120,185,230,.5);border-radius:5px;padding:1px 6px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="bubbles" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+<main>
+<h1><span>ROGUE CODE</span> テストプレイ</h1>
+<p class="lead">プログラミングを学べるカードゲームの試遊です。所要時間のめやすは全体で約45分です。上から順に進めてください。</p>
+
+<section class="card" id="s0">
+  <div class="hd"><span class="num">0</span>学籍番号を入力</div>
+  <p class="meta">学籍番号を半角で入力してください。以降のアンケートでも同じ番号を入力します。ログと回答を結びつけるためにだけ使います。</p>
+  <div class="row">
+    <input type="text" id="pid" inputmode="text" maxlength="12" placeholder="例: 23DB002" aria-label="学籍番号" autocomplete="off" style="width:12em">
+    <button class="btn" id="pidok">決定</button>
+  </div>
+  <div id="pidshow" hidden>
+    <p style="margin:12px 0 4px">あなたの学籍番号：<span class="pid" id="pidv"></span>　<button class="btn ghost" id="copy" style="padding:4px 12px;font-size:14px">コピー</button></p>
+    <p style="margin:0">あなたの版：<span class="pid" id="ver"></span> <span class="meta">（全員A版です。アンケートで「版」を聞かれたらAを選んでください）</span></p>
+    <button class="link" id="reset">番号を入れ直す</button>
+  </div>
+</section>
+
+<section class="card locked" id="s1">
+  <div class="hd"><span class="num">1</span>試遊前アンケート</div>
+  <p class="meta">約10分。ゲームを始める前に答えます。</p>
+  <a class="btn" id="a1" target="_blank" rel="noopener" href="https://docs.google.com/forms/d/1hWR9TjVO6y3YbsHwEs7T0f05EUQPRlwdGOUmu6V5Hvg/viewform">試遊前アンケートを開く</a>
+  <label class="chk"><input type="checkbox" data-step="1"> 回答を送信した</label>
+</section>
+
+<section class="card locked" id="s2">
+  <div class="hd"><span class="num">2</span>ゲームを遊ぶ</div>
+  <p class="meta">約20分。チュートリアルが出たら、案内に沿って進めてください。</p>
+  <p style="margin:0 0 8px"><button class="btn" id="play">この頁の中で遊ぶ</button>　<a href="game.html" target="_blank" rel="noopener" style="color:var(--acc);font-size:14px">別タブで開く</a></p>
+  <div id="frame" hidden style="margin-top:8px">
+    <div style="position:relative;width:100%;aspect-ratio:1152/648;background:#000;border-radius:8px;overflow:hidden">
+      <iframe id="gf" title="ROGUE CODE" style="position:absolute;inset:0;width:100%;height:100%;border:0" allow="autoplay; fullscreen"></iframe>
+    </div>
+    <button class="link" id="stop" style="margin-top:6px">ゲームを閉じる</button>
+  </div>
+  <div class="note">パソコンのブラウザ推奨（Chrome / Edge）。音が出ます。最初にクリックするとBGMが始まります。最後まで行かなくても、時間が来たら止めて構いません。遊び終えたらこのタブに戻ってください。プレイの記録は自動で取られます。</div>
+  <label class="chk"><input type="checkbox" data-step="2"> 遊び終えた</label>
+</section>
+
+<section class="card locked" id="s3">
+  <div class="hd"><span class="num">3</span>試遊後アンケート</div>
+  <p class="meta">約15分。評価、ミニテスト、感想に答えます。最後にプレイログを貼り付けます。</p>
+  <div class="note" style="margin:0 0 12px;border-left-color:#1b86cf">
+    <b style="color:#0c3355">先にプレイログをコピーしておきます</b>
+    <ol style="margin:6px 0 0;padding-left:20px">
+      <li>下の「プレイログをコピー」を押す</li>
+      <li>フォームの最後にある「プレイログ（貼り付け）」欄に、貼り付ける（Ctrl+V）</li>
+    </ol>
+    <div class="row" style="margin-top:8px"><button class="btn ghost" id="copylog" style="padding:6px 14px;font-size:15px">プレイログをコピー</button><span id="logstat" style="color:var(--sub);font-size:14px"></span></div>
+    <textarea id="logtext" readonly rows="3" style="width:100%;margin-top:8px;background:#fff;color:#35577a;border:1px solid #7fb2d8;border-radius:8px;font:12px/1.4 monospace;padding:6px;box-shadow:inset 0 2px 4px rgba(0,60,110,.15)" aria-label="プレイログ"></textarea>
+    <div style="margin-top:6px">遊んでいない端末や、別のブラウザで遊んだ場合は、ログは空になります。その旨を回答に書いてください。</div>
+  </div>
+  <a class="btn" id="a3" target="_blank" rel="noopener" href="https://docs.google.com/forms/d/1d0EHjbYnYgiZdZFAxaOtWLre0VZU5YIz0kRlit_Dz_I/viewform">試遊後アンケートを開く</a>
+  <label class="chk"><input type="checkbox" data-step="3"> 回答を送信した</label>
+</section>
+
+<section class="card opt" id="done" hidden>
+  <div class="hd">ご協力ありがとうございました</div>
+  <p class="meta" style="margin:0">すべて完了です。このタブは閉じて構いません。</p>
+</section>
+
+<footer>入力した番号とチェックはこの端末のブラウザにだけ保存されます。<button class="link" id="clear">進み具合をリセット</button></footer>
+</main>
+<script>
+(function(){
+  var K="rc_hub_v1", st={pid:"",steps:{}};
+  try{var s=JSON.parse(localStorage.getItem(K)||"null"); if(s) st=s;}catch(e){}
+  function save(){try{localStorage.setItem(K,JSON.stringify(st));}catch(e){}}
+  var $=function(i){return document.getElementById(i)};
+  function ver(p){var d=p.replace(/\D/g,""); if(!d) return "—"; return "A";}
+  function norm(v){return v.replace(/[０-９Ａ-Ｚａ-ｚ]/g,function(c){return String.fromCharCode(c.charCodeAt(0)-65248);}).replace(/[\s\-ー－_]/g,"").toUpperCase();}
+  function render(){
+    var has=!!st.pid;
+    $("pid").value=st.pid; $("pidshow").hidden=!has;
+    $("pidv").textContent=st.pid; $("ver").textContent=ver(st.pid);
+    var prevDone=has;
+    [1,2,3].forEach(function(n){
+      var c=$("s"+n), d=!!st.steps[n];
+      c.classList.toggle("locked",!prevDone);
+      c.classList.toggle("done",d);
+      c.querySelector("input[type=checkbox]").checked=d;
+      prevDone=prevDone&&d;
+    });
+    $("done").hidden=!(st.steps[1]&&st.steps[2]&&st.steps[3]);
+    $("s0").classList.toggle("done",has);
+  }
+  $("pidok").onclick=function(){var v=norm($("pid").value); if(!v) return; st.pid=v; save(); render();};
+  $("pid").addEventListener("keydown",function(e){if(e.key==="Enter")$("pidok").click();});
+  $("reset").onclick=function(){st.pid="";save();render();};
+  $("copy").onclick=function(){try{navigator.clipboard.writeText(st.pid);$("copy").textContent="コピーした";}catch(e){}};
+  document.querySelectorAll("input[data-step]").forEach(function(el){
+    el.onchange=function(){st.steps[el.dataset.step]=el.checked;save();render();};
+  });
+  $("play").onclick=function(){$("frame").hidden=false;$("gf").src="game.html";$("frame").scrollIntoView({behavior:"smooth",block:"center"});};
+  $("stop").onclick=function(){$("gf").removeAttribute("src");$("frame").hidden=true;};
+  function csv(rows,cols){var q=function(v){v=v==null?"":String(v);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;};return [cols.join(",")].concat(rows.map(function(r){return cols.map(function(c){return q(r[c]);}).join(",");})).join("\n");}
+  function buildLog(){var d={};try{d=JSON.parse(localStorage.getItem("rc_playlog_v1")||"{}");}catch(e){}
+    var runs=d.runs||[],bs=d.battles||[],ex=d.execs||[];
+    var rc=["run_id","pid","char","tier","start","end","outcome","layers"];
+    var bc=["battle_id","run_id","pid","start","end","result","duration_sec","node_type","layer","enemies","turns","executes","target_changed","take_backs","program_len_max","n_for","n_while","n_if","n_else","n_try","n_func","n_switch","bug_in_program","mem_errors","hp_start","hp_end"];
+    var ec=["battle_id","pid","turn","program_len","bug","slots"];
+    return {text:"### runs\n"+csv(runs,rc)+"\n### battles\n"+csv(bs,bc)+"\n### executes\n"+csv(ex,ec),n:[runs.length,bs.length,ex.length]};}
+  function refreshLog(){var r=buildLog();$("logtext").value=r.text;$("logstat").textContent="ラン "+r.n[0]+" ／ 戦闘 "+r.n[1]+" ／ 実行 "+r.n[2];}
+  $("copylog").onclick=function(){refreshLog();var t=$("logtext");t.select();var ok=false;try{ok=!!navigator.clipboard.writeText(t.value);}catch(e){}try{if(!ok)ok=document.execCommand("copy");}catch(e){}$("copylog").textContent=ok?"コピーした":"上の欄を選択してコピーしてください";};
+  refreshLog();
+  $("clear").onclick=function(){st={pid:"",steps:{}};save();render();};
+  // 順番を飛ばしてリンクを押した場合に備え、ロック中は押せないようにする（CSSで対応済み）
+  render();
+})();
+</script>
+</body>
+</html>

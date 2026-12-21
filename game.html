@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><title>ROGUE CODE</title>
+<style>html,body{margin:0;background:#0b1020;color:#cfe;font:14px sans-serif}#m{padding:24px}</style></head>
+<body><div id="m">ゲームを読み込み中…</div>
+<script>
+(async function(){
+  try{
+    var parts=[];
+    for(var i=1;i<=3;i++){
+      var r=await fetch("game_part"+i+".txt",{cache:"no-cache"});
+      if(!r.ok) throw new Error("part"+i+" "+r.status);
+      parts.push(await r.text());
+    }
+    var html=parts.join("");
+    document.open(); document.write(html); document.close();
+  }catch(e){ document.getElementById("m").textContent="読み込みに失敗しました: "+e.message; }
+})();
+</script></body></html>
