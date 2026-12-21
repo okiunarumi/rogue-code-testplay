@@ -1,4 +1,4 @@
-st n = G.hand.length; note(c, '✔ 手札' + n + '枚 → ブロック+' + n * c.val, n ? 'ok' : 'warn'); return runDefenseEffect(n * c.val, 'sizeof(hand)=' + n); },
+val, 'sizeof(hand)=' + n); },
     calloc: async c => { try { memRecoverFx(); } catch (e) {} G.maxMem += c.val; G.mem += c.val; G.mallocDebt += c.val; addLog('calloc(' + c.val + '): MEMを' + c.val + '借りた（ターン終了に反動）', 'info'); note(c, '✔ MEM+' + c.val + '（借り ' + G.mallocDebt + '）、ブロック+' + c.blk); return runDefenseEffect(c.blk, 'calloc()'); },
   });
 
@@ -1627,6 +1627,7 @@ CHARACTERS.scribe.hp = 105;
     { t: null, text: 'ようこそ。<b>ROGUE CODE</b> では、カードを並べて小さな<b>プログラム</b>を作り、上から順に実行して戦う。' },
     { t: '#enemy-container', text: '敵の頭の上の文字は<b>予告</b>。次のターンに何をしてくるかが分かる。' },
     { t: '#hand-row', text: '手札のカードを、上の<b>スロット</b>へドラッグして並べよう。', wait: 'place', waitText: '▶ カードを1枚スロットへ置くと進む' },
+    { t: '.target-badge, #slot-container', text: '<b>攻撃カード</b>を置くと、スロットの右上に <b>🎯</b> のバッジが出る。これが<b>狙う敵</b>だ。バッジを<b>クリック</b>すると、狙う敵を次の敵に切り替えられる。敵が複数いる戦闘では、倒したい敵に合わせて切り替えよう。' },
     { t: '#slot-container', text: '並べたカードは<b>左から順に</b>実行される。<b>for</b> や <b>if</b> のような「構造」のカードは、緑の閉じかっこ <b>}</b> をドラッグして、囲む範囲を決める。' },
     { t: '.mem-bar', text: 'カードを置くと、そのコスト分の <b>MEM</b>（メモリ）を使う。足りないカードは置けない。MEM は毎ターン元に戻る。' },
     { t: '#code-pane', text: '右の <b>CODE</b> 欄には、並べたカードが本物のコードとして出る。実行の後は、各行に結果（✔ 成功・✘ 失敗）が付く。' },
