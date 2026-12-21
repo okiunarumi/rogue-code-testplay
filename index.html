@@ -131,10 +131,61 @@ a.btn::before,button.btn:not(.ghost)::before{content:"";position:absolute;left:6
 a.btn:hover,button.btn:hover{transform:translateY(-1px)}
 footer{text-align:center}
 @media (max-width:560px){.hero{padding:20px 12px 16px}.steps li{font-size:12px;padding:4px 10px 4px 5px}.steps li em{display:none}}
+
+/* ===== Win7 x Nature v4 ===== */
+.steps{display:none}
+main{padding-bottom:96px}
+.hills{height:30vh}
+.grid{position:fixed;left:-20%;right:-20%;bottom:0;height:24vh;z-index:0;pointer-events:none;transform-origin:50% 100%;transform:perspective(380px) rotateX(58deg);
+ background:repeating-linear-gradient(90deg,rgba(220,255,200,.55) 0 1.5px,transparent 1.5px 56px),repeating-linear-gradient(0deg,rgba(220,255,200,.5) 0 1.5px,transparent 1.5px 40px);
+ -webkit-mask-image:linear-gradient(0deg,#000 0%,transparent 90%);mask-image:linear-gradient(0deg,#000 0%,transparent 90%);animation:gridflow 6s linear infinite}
+@keyframes gridflow{from{background-position:0 0,0 0}to{background-position:0 0,0 40px}}
+.fx{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+.fx .g{position:absolute;bottom:-30px;font:600 15px/1 Consolas,"Courier New",monospace;color:#eaffd6;text-shadow:0 0 8px #b9ff7a,0 0 16px rgba(160,255,120,.8);opacity:0;animation:rise linear infinite}
+@keyframes rise{0%{transform:translate(0,0) rotate(0);opacity:0}12%{opacity:.9}70%{opacity:.7}100%{transform:translate(var(--dx),-105vh) rotate(var(--rot));opacity:0}}
+.fx svg.leaf{position:absolute;bottom:34px;filter:drop-shadow(0 4px 6px rgba(0,60,20,.35));transform-origin:50% 100%;animation:sway 7s ease-in-out infinite alternate}
+@keyframes sway{from{transform:rotate(-3deg)}to{transform:rotate(3deg)}}
+.wc{display:flex;margin-left:auto;align-self:flex-start;margin-top:-7px;margin-right:-3px;flex:none}
+.wc i{display:grid;place-items:center;width:28px;height:19px;font:700 11px/1 "Segoe UI",sans-serif;font-style:normal;color:#1b3a57;cursor:default;
+ border:1px solid #5d7e9d;border-top:0;background:linear-gradient(180deg,rgba(255,255,255,.95) 0%,rgba(215,232,247,.9) 48%,rgba(170,200,228,.9) 52%,rgba(215,235,250,.95) 100%);box-shadow:inset 0 0 0 1px rgba(255,255,255,.6)}
+.wc i:first-child{border-radius:0 0 0 5px}
+.wc i.x{width:46px;color:#fff;border-color:#6d1d12;border-radius:0 0 5px 0;margin-left:-1px;text-shadow:0 0 4px rgba(90,0,0,.8);
+ background:linear-gradient(180deg,#f1b3a6 0%,#dc705b 48%,#c1301a 52%,#e5836c 100%)}
+.card{padding:0 8px 8px;border-radius:9px;border:1px solid rgba(255,255,255,.85);overflow:visible;
+ background:linear-gradient(135deg,color-mix(in srgb,var(--o1) 62%,rgba(255,255,255,.2)),color-mix(in srgb,var(--o2) 42%,rgba(255,255,255,.25)));
+ box-shadow:0 12px 32px rgba(5,50,100,.45),inset 0 0 0 1px rgba(255,255,255,.55),inset 0 0 18px rgba(255,255,255,.35)}
+.card::before{content:"";position:absolute;inset:0;border-radius:9px;pointer-events:none;background:linear-gradient(115deg,rgba(255,255,255,.5) 0 22%,transparent 22.2% 62%,rgba(255,255,255,.18) 62.2% 74%,transparent 74.2%)}
+.hd{margin:0;padding:7px 6px 8px;border:0;border-radius:0;background:none;font-size:15px;font-weight:600;color:#06223d;text-shadow:0 0 7px #fff,0 0 3px #fff,0 0 12px rgba(255,255,255,.9);position:relative;z-index:1}
+.hd::after{display:none}
+.num{width:22px;height:22px;font-size:12px}
+.win-body{position:relative;z-index:1;padding:14px 16px 16px;border-radius:3px;background:linear-gradient(180deg,#ffffff 0%,#f1f8ff 100%);border:1px solid rgba(25,70,115,.55);box-shadow:inset 0 0 0 1px rgba(255,255,255,.9),0 1px 0 rgba(255,255,255,.6)}
+.card.locked{opacity:.7}
+.hero{border-radius:9px;padding:44px 18px 22px;background:linear-gradient(135deg,rgba(120,200,255,.62),rgba(60,150,230,.42));border:1px solid rgba(255,255,255,.85);overflow:hidden;
+ box-shadow:0 18px 44px rgba(5,50,110,.5),inset 0 0 0 1px rgba(255,255,255,.55),inset 0 0 26px rgba(255,255,255,.35)}
+.hero::before{height:60%;border-radius:0;background:linear-gradient(115deg,rgba(255,255,255,.5) 0 24%,transparent 24.2%)}
+.wtitle{white-space:nowrap;position:absolute;left:0;right:0;top:0;display:flex;align-items:center;gap:8px;padding:7px 8px 8px 10px;font-size:14px;font-weight:600;text-align:left;color:#06223d;text-shadow:0 0 7px #fff,0 0 3px #fff,0 0 12px #fff;z-index:2}
+.wtitle .wi{font-size:16px;filter:drop-shadow(0 1px 1px rgba(0,60,20,.4))}
+.hero .wtitle .wc{margin-top:-8px}
+.task{position:fixed;left:0;right:0;bottom:0;height:44px;z-index:50;display:flex;align-items:center;gap:6px;padding:0 10px 0 78px;
+ background:linear-gradient(180deg,rgba(150,205,245,.65) 0%,rgba(40,95,150,.78) 46%,rgba(14,45,85,.88) 52%,rgba(40,95,150,.85) 100%);
+ border-top:1px solid rgba(255,255,255,.7);box-shadow:0 -6px 20px rgba(0,40,90,.35),inset 0 1px 0 rgba(255,255,255,.55);-webkit-backdrop-filter:blur(12px) saturate(1.4);backdrop-filter:blur(12px) saturate(1.4)}
+.orb{position:absolute;left:10px;bottom:-4px;width:54px;height:54px;border-radius:50%;display:grid;place-items:center;font-size:26px;
+ background:radial-gradient(circle at 50% 14%,rgba(255,255,255,.95) 0%,rgba(255,255,255,0) 44%),radial-gradient(circle at 50% 120%,#d6ff9a 0%,#52c23a 40%,#0e6d52 100%);
+ border:2px solid rgba(255,255,255,.85);box-shadow:0 0 0 1px rgba(10,60,50,.7),0 3px 10px rgba(0,50,40,.6),inset 0 -6px 10px rgba(0,80,50,.4);filter:saturate(1.1)}
+.tk{display:flex;align-items:center;gap:7px;height:34px;padding:0 14px 0 8px;border-radius:5px;font-size:13px;font-weight:600;color:#e9f4ff;white-space:nowrap;
+ border:1px solid rgba(255,255,255,.35);background:linear-gradient(180deg,rgba(255,255,255,.3),rgba(255,255,255,.08) 50%,rgba(255,255,255,.14));box-shadow:inset 0 1px 0 rgba(255,255,255,.4);transition:all .3s}
+.tk b{width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-size:11px;color:#fff;background:linear-gradient(180deg,#9fb8cc,#5a7690)}
+body:has(#s0:not(.locked):not(.done)) .tk0,body:has(#s1:not(.locked):not(.done)) .tk1,body:has(#s2:not(.locked):not(.done)) .tk2,body:has(#s3:not(.locked):not(.done)) .tk3{
+ border-color:rgba(255,255,255,.85);background:linear-gradient(180deg,rgba(255,255,255,.75),rgba(180,225,255,.45) 50%,rgba(90,185,245,.55));color:#042342;text-shadow:0 0 5px rgba(255,255,255,.8);box-shadow:0 0 12px rgba(120,210,255,.9),inset 0 1px 0 #fff}
+body:has(#s0.done) .tk0,body:has(#s1.done) .tk1,body:has(#s2.done) .tk2,body:has(#s3.done) .tk3{border-color:rgba(190,255,170,.8);background:linear-gradient(180deg,rgba(210,255,190,.6),rgba(90,200,70,.4));color:#eaffdd}
+body:has(#s0.done) .tk0 b,body:has(#s1.done) .tk1 b,body:has(#s2.done) .tk2 b,body:has(#s3.done) .tk3 b{background:linear-gradient(180deg,#7ae67a,#1f8a2a)}
+.clock{margin-left:auto;text-align:center;font-size:12px;line-height:1.25;color:#fff;text-shadow:0 1px 2px rgba(0,30,60,.8);padding:0 8px;border-left:1px solid rgba(255,255,255,.3)}
+@media (max-width:620px){.tk em{display:none}.clock .d{display:none}.task{padding-left:70px;gap:4px}.tk{padding:0 8px 0 6px}.tk span{display:none}.tk b{margin:0}}
+@media (prefers-reduced-motion:reduce){.fx,.grid{display:none}}
 </style>
 </head>
 <body>
-<div class="rays" aria-hidden="true"></div><div class="hills" aria-hidden="true"></div>
+<div class="rays" aria-hidden="true"></div><div class="grid" aria-hidden="true"></div><div class="fx" id="fx" aria-hidden="true"></div><div class="hills" aria-hidden="true"></div>
 <div class="bubbles" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
 <main>
 <header class="hero">
@@ -253,6 +304,38 @@ footer{text-align:center}
   $("clear").onclick=function(){st={pid:"",steps:{}};save();render();};
   // 順番を飛ばしてリンクを押した場合に備え、ロック中は押せないようにする（CSSで対応済み）
   render();
+})();
+</script>
+<nav class="task" aria-label="進み具合">
+  <div class="orb" aria-hidden="true">🍃</div>
+  <div class="tk tk0"><b>0</b><span>学籍番号</span></div>
+  <div class="tk tk1"><b>1</b><span>試遊前</span></div>
+  <div class="tk tk2"><b>2</b><span>ゲーム</span></div>
+  <div class="tk tk3"><b>3</b><span>試遊後</span></div>
+  <div class="clock"><div class="t" id="clk"></div><div class="d" id="dte"></div></div>
+</nav>
+<script>
+(function(){
+  var WC='<span class="wc"><i>&#8211;</i><i>&#9633;</i><i class="x">&#10005;</i></span>';
+  document.querySelectorAll('.card').forEach(function(c){
+    var hd=c.querySelector('.hd'); if(!hd||c.querySelector('.win-body')) return;
+    var body=document.createElement('div'); body.className='win-body';
+    while(hd.nextSibling){body.appendChild(hd.nextSibling);} c.appendChild(body);
+    hd.insertAdjacentHTML('beforeend',WC);
+  });
+  var hero=document.querySelector('.hero');
+  if(hero){hero.insertAdjacentHTML('afterbegin','<div class="wtitle"><span class="wi">\uD83C\uDF43</span>ROGUE CODE.exe'+WC+'</div>');}
+  var fx=document.getElementById('fx'),G=['0','1','{ }','</>','for','if','while','( )','=>','01','[ ]','int'];
+  for(var i=0;i<18;i++){var s=document.createElement('span');s.className='g';s.textContent=G[i%G.length];
+    s.style.left=(Math.random()*96)+'vw';s.style.fontSize=(11+Math.random()*10)+'px';
+    s.style.setProperty('--dx',((Math.random()-.5)*160)+'px');s.style.setProperty('--rot',((Math.random()-.5)*60)+'deg');
+    s.style.animationDuration=(14+Math.random()*16)+'s';s.style.animationDelay=(-Math.random()*26)+'s';fx.appendChild(s);}
+  var leaf='<svg class="leaf" viewBox="0 0 120 200" width="__W__" style="__S__"><defs><linearGradient id="lg__I__" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d4ff8a"/><stop offset=".5" stop-color="#5fcb3b"/><stop offset="1" stop-color="#1c7a2a"/></linearGradient></defs><path d="M60 198C20 150 6 90 60 4c54 86 40 146 0 194z" fill="url(#lg__I__)" stroke="rgba(255,255,255,.55)"/><path d="M60 190V24" stroke="rgba(255,255,255,.65)" stroke-width="2" fill="none"/></svg>';
+  [['70','left:-8px;transform:rotate(-14deg)',1],['100','left:30px;animation-delay:-2s',2],['80','right:-6px;transform:rotate(12deg);animation-delay:-4s',3],['60','right:54px;animation-delay:-1s',4]].forEach(function(a){
+    fx.insertAdjacentHTML('beforeend',leaf.replace(/__W__/g,a[0]).replace('__S__',a[1]).replace(/__I__/g,a[2]));});
+  function tick(){var d=new Date();document.getElementById('clk').textContent=('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2);
+    document.getElementById('dte').textContent=d.getFullYear()+'/'+(d.getMonth()+1)+'/'+d.getDate();}
+  tick();setInterval(tick,20000);
 })();
 </script>
 </body>
