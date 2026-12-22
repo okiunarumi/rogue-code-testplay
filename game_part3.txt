@@ -1,119 +1,4 @@
-  calloc: async c => { try { memRecoverFx(); } catch (e) {} G.maxMem += c.val; G.mem += c.val; G.mallocDebt += c.val; addLog('calloc(' + c.val + '): MEMを' + c.val + '借りた（ターン終了に反動）', 'info'); note(c, '✔ MEM+' + c.val + '（借り ' + G.mallocDebt + '）、ブロック+' + c.blk); return runDefenseEffect(c.blk, 'calloc()'); },
-  });
-
-  // ---- try / catch / finally（書き直し：throw で残りを飛ばす、catch の中を数える、try 成功のブロック、catch の片付け、finally）----
-  runTryCard = async function (card, i, visited, to) {
-    const ci = G.brackets[i];
-    const ctx = { failed: false };
-    let sig = null;
-    addLog('try{}: 範囲を実行', 'info'); render(); await sleep(EXECUTE_STEP_DELAY);
-    G.tryStack.push(ctx);
-    sig = await runBody(i);
-    G.tryStack.pop();
-    const tryFailed = ctx.failed;
-    markRangeVisited(i, visited);
-    codeNote(i, tryFailed ? (ctx.thrown ? '✘ throw で例外を投げた' : '✘ 例外が発生（倒れた敵を攻撃）') : '✔ 例外なく完了' + (card.okBlock ? ' → ブロック+' + card.okBlock : ''), tryFailed ? 'no' : 'ok');
-    if (!tryFailed && card.okBlock) playEffects(runDefenseEffect(card.okBlock, 'try{} 成功'));
-    let last = ci;
-    if (ci !== undefined && ci + 1 <= to) {
-      const catchIdx = ci + 1, catchCard = G.slots[catchIdx];
-      if (catchCard && catchCard.kind === 'catch' && !visited.has(catchIdx)) {
-        codeNote(catchIdx, tryFailed ? '✔ 実行（tryで例外が出たので）' + (catchCard.catchClean ? '' : '') : '— スキップ（例外が無かったので）', tryFailed ? 'ok' : 'no');
-        const catchCi = G.brackets[catchIdx];
-        if (tryFailed && !sig) {
-          addLog('catch: tryで例外が発生 → catch実行', 'bad');
-          EXEC_RANGE = { from: catchIdx, to: catchCi }; EXEC_ACTIVE = catchIdx;
-          if (catchCard.catchClean) { const nm = cleanOne(); addLog(nm ? 'catch: 「' + nm + '」を片付けた' : 'catch: 片付けるゴミ・BUGは無かった', nm ? 'good' : 'info'); codeNote(catchIdx, nm ? '✔ 実行 →「' + nm + '」を片付けた' : '✔ 実行（片付けるものは無し）', 'ok'); }
-          G.catchDepth = (G.catchDepth || 0) + 1;
-          try { sig = await runBody(catchIdx); } finally { G.catchDepth = Math.max(0, G.catchDepth - 1); }
-        } else if (!tryFailed) addLog('catch: 例外なし、スキップ');
-        visited.add(catchIdx);
-        if (catchCi !== undefined) { for (let j = catchIdx + 1; j <= catchCi; j++) visited.add(j); last = catchCi; } else last = catchIdx;
-      }
-    }
-    // finally：直後にあれば、return で打ち切られても必ず動かす
-    if (last !== undefined && last + 1 <= to) {
-      const fi = last + 1, fc = G.slots[fi];
-      if (fc && fc.kind === 'finally' && !visited.has(fi)) {
-        EXEC_RANGE = { from: fi, to: G.brackets[fi] }; EXEC_ACTIVE = fi;
-        codeNote(fi, sig === 'return' ? '✔ return の後でも必ず実行' : '✔ 実行（成功でも失敗でも動く）', 'ok');
-        addLog('finally: ' + (sig === 'return' ? 'return で止まったが、finally は必ず実行' : '必ず実行する範囲'), 'info');
-        const s2 = await runBody(fi);
-        markRangeVisited(fi, visited); visited.add(fi);
-        if (!sig) sig = s2;
-      }
-    }
-    return sig;
-  };
-  // throw の後、同じ try の残りは実行しない
-  const _dca = dispatchCardAnimated;
-  dispatchCardAnimated = async function (card) {
-    const t = G.tryStack && G.tryStack.length ? G.tryStack[G.tryStack.length - 1] : null;
-    if (t && t.thrown) { const k = G.slots.indexOf(card); if (k >= 0) codeNote(k, '— throw の後なので実行されない', 'no'); addLog(card.name + ': throw の後なので飛ばした', 'info'); return; }
-    return _dca.apply(this, arguments);
-  };
-
-  // ---- ターンの区切り：+3ずつのリセット、realloc の予約、heap.grow を保つ ----
-  const _rt = resetForNextTurn;
-  resetForNextTurn = function () {
-    const r = _rt.apply(this, arguments);
-    G.__ramp = {};
-    if (G.__nextMem) { G.mem += G.__nextMem; addLog('realloc(): 予約していたMEM+' + G.__nextMem, 'good'); G.__nextMem = 0; }
-    return r;
-  };
-  const _id = initDeck;
-  initDeck = function () { G.__ramp = {}; G.__nextMem = 0; G.__heapGrow = 0; G.catchDepth = 0; return _id.apply(this, arguments); };
-  const _oe = onExecute;
-  onExecute = async function () { G.__ramp = {}; G.catchDepth = 0; return _oe.apply(this, arguments); };
-
-  // ---- 強化 ----
-  const UP = {
-    atkramp: up => { up.val = 7; up.step = 3; up.cost = 1; up.desc = '// 7ダメージ。このターン実行するたび+3'; },
-    jab: up => { up.val = 6; up.name = 'Attack(6)'; up.desc = '// 6ダメージ。コスト0'; },
-    guard4: up => { up.val = 6; up.name = 'Defense(6)'; up.desc = '// ブロック+6。コスト0'; },
-    for3: (up, c) => { up.val = 3; up.cost = 1; up.name = 'for(3回)+'; up.desc = c.desc; },
-    whileblk: (up, c) => { up.val = 5; up.desc = '// 自ブロックが20未満の間(最大5)'; },
-    strup: up => { up.val = 2; up.name = 'strength += 2'; up.desc = '// 筋力+2（ループで重ねる）'; },
-    atkloop: up => { up.val = 7; up.loopBonus = 7; up.desc = '// 7ダメージ。ループの中なら+7'; },
-    defloop: up => { up.val = 4; up.loopBonus = 6; up.desc = '// ブロック4。ループの中なら+6'; },
-    whilestr: (up, c) => { up.val = 5; up.desc = '// 筋力が6未満の間(最大5)'; },
-    forturn: (up, c) => { up.max = 5; up.cost = 1; up.desc = '// 範囲をターン数だけ繰返(最大5)'; },
-    atkstr: up => { up.val = 6; up.desc = '// 6ダメージ+筋力を2倍で乗せる'; },
-    ternatk: up => { up.val = 18; up.blk = 11; up.desc = '// 敵HP≤50%なら18ダメ、違えばブロック11'; },
-    throwtry: up => { up.val = 12; up.desc = '// 12ダメ。tryの中ならcatchへ跳ぶ'; },
-    atkcatch: up => { up.val = 7; up.catchBonus = 16; up.desc = '// 7ダメージ。catchの中なら+16'; },
-    defcatch: up => { up.val = 6; up.catchBonus = 13; up.desc = '// ブロック6。catchの中なら+13'; },
-    trysafe: up => { up.okBlock = 9; up.desc = '// tryと同じ。例外なく終わればブロック+9'; },
-    junkthrow: up => { up.val = 10; up.desc = '// 手札のゴミを投げる。1枚ごとに10ダメ'; },
-    atktrash: up => { up.val = 5; up.desc = '// 廃棄札1枚につき5ダメージ'; },
-    gcjunk: up => { up.val = 4; up.desc = '// 山札と捨て札のゴミを片付け、1枚ごとにブロック+4'; },
-    atkmem: up => { up.val = 5; up.desc = '// 残っているMEM1につき5ダメージ'; },
-    defmem: up => { up.val = 4; up.desc = '// 残っているMEM1につきブロック+4'; },
-    realloc: up => { up.val = 3; up.desc = '// 次のターンのMEM+3'; },
-    atkdebt: up => { up.val = 8; up.desc = '// mallocで借りたMEM1につき8ダメージ'; },
-    freeall: (up, c) => { up.desc = c.desc; },
-    heapgrow: (up, c) => { up.val = 1; up.desc = c.desc; },
-    memset: (up, c) => { up.desc = c.desc; },
-    sizeofc: up => { up.val = 4; up.desc = '// 手札の枚数×4のブロック'; },
-    calloc: up => { up.val = 2; up.blk = 7; up.name = 'calloc(2)+'; up.desc = '// MEM+2を借りる(反動あり)、ブロック+7'; },
-    ifstr: up => { up.desc = '// 筋力が5以上でさらに筋力+' + up.buffVal; },
-    ifhurt: up => { up.desc = '// 自HPが30%以下で筋力+' + up.buffVal; },
-    iflow: up => { up.desc = '// 敵HPが30%以下で筋力+' + up.buffVal; },
-    ifturn1: up => { up.desc = '// 1ターン目なら筋力+' + up.buffVal; },
-    ifnot: up => { up.desc = '// 敵にブロックが無ければ筋力+' + up.buffVal; },
-    ifand: up => { up.desc = '// 敵HP≤50%かつ自HP≥50%で筋力+' + up.buffVal; },
-    ifor: up => { up.desc = '// 敵HP≤50%か自HP≤50%で筋力+' + up.buffVal; },
-    ifatk: up => { up.desc = '// 敵が次に攻撃するなら筋力+' + up.buffVal; },
-    ifjunk: up => { up.desc = '// 手札にゴミがあれば筋力+' + up.buffVal; },
-    ifmem: up => { up.desc = '// 残りMEMが2以上で筋力+' + up.buffVal; },
-  };
-  const _mu = makeUpgradedCard;
-  makeUpgradedCard = function (card) { const up = _mu.apply(this, arguments); if (UP[card.id]) UP[card.id](up, card); return up; };
-
-  // ---- 「これは何？」 ----
-  try {
-    Object.assign(window.TERMS, {
-      atkramp: ['このターン、このカードを実行するたびにダメージが3ずつ増える。for や while の中に入れると、回るほど強くなる。', 'for (2回) {\n  attack(dmg); dmg += 3;\n}\n// 5 → 8'],
+n  attack(dmg); dmg += 3;\n}\n// 5 → 8'],
       jab: ['コスト0の小さな攻撃。ループの中に入れて何度も打つ。', 'for (3回) { attack(4); } // 4×3'],
       guard4: ['コスト0の小さな守り。ループの中に入れて重ねる。', 'for (2回) { defense(4); } // +8'],
       for3: ['範囲を3回くりかえす。', 'for (let i = 0; i < 3; i++) {\n  attack(4);\n}'],
@@ -965,6 +850,7 @@ function isUpgraded(c) { return !!(c && c.upgraded); }
   // ボス・エリートの登場
   const _sbn = startBattleNode;
   startBattleNode = function (node) {
+    for (const k in passMap) delete passMap[k];
     const r = _sbn.apply(this, arguments);
     try {
       if (!off() && node && (node.type === 'boss' || node.type === 'elite')) {
@@ -1591,14 +1477,24 @@ CHARACTERS.scribe.hp = 105;
 </script>
 <style>
 /* チュートリアル（最初の戦闘）と「初めて見た仕組み」の説明（2026-12-19） */
-#tut-ring { position: fixed; z-index: 9000; pointer-events: none; border: 3px solid #ffd85a; border-radius: 12px;
-  box-shadow: 0 0 0 9999px rgba(4,10,30,.45), 0 0 18px 4px rgba(255,216,90,.7); transition: all .25s ease; display: none; }
-#tut-bubble { position: fixed; z-index: 9001; width: 330px; background: #0e2447; color: #eaf4ff; border: 2px solid #ffd85a;
-  border-radius: 12px; padding: 12px 14px 10px; font-size: 13.5px; line-height: 1.6; box-shadow: 0 6px 24px rgba(0,0,0,.5); display: none; }
-#tut-bubble .tb-step { font-size: 11px; color: #ffd85a; margin-bottom: 4px; }
-#tut-bubble .tb-wait { font-size: 11.5px; color: #9fe3ff; margin-top: 6px; }
-#tut-bubble .tb-row { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; gap: 8px; }
-#tut-bubble button { font: inherit; font-size: 12.5px; border-radius: 8px; padding: 4px 12px; cursor: pointer; }
+#tut-shade { position: fixed; left: 0; top: 0; z-index: 9000; pointer-events: none; display: none; }
+#tut-shade .dim { fill: rgba(4,10,30,.55); }
+body.tut-on #term-tip { display: none !important; }
+body.tut-on:not(.tut-tip) #tgt-svg { display: none !important; }
+.tut-ring { position: fixed; z-index: 9001; pointer-events: none; border: 3px solid #ffd85a; border-radius: 10px; box-shadow: 0 0 16px 3px rgba(255,216,90,.65); display: none; box-sizing: border-box; }
+.tut-ring.dest { border-style: dashed; background: rgba(255,216,90,.16); }
+#tut-ghost { position: fixed; left: 0; top: 0; z-index: 9003; pointer-events: none; display: none; filter: drop-shadow(0 2px 4px rgba(0,0,0,.6)); }
+#tut-bubble { position: fixed; z-index: 9002; width: 23em; box-sizing: border-box; background: #0e2447; color: #eaf4ff; border: 2px solid #ffd85a; border-radius: 12px;
+  padding: .8em 1em .7em; font-family: 'Yu Gothic UI','Meiryo','Hiragino Sans','Noto Sans JP',sans-serif; font-size: 14.5px; line-height: 1.65; box-shadow: 0 6px 24px rgba(0,0,0,.5); display: none; overflow: hidden; }
+#tut-bubble .tb-bar { position: absolute; left: 0; top: 0; right: 0; height: 4px; background: rgba(255,255,255,.12); }
+#tut-bubble .tb-bar i { display: block; height: 100%; background: #ffd85a; }
+#tut-bubble .tb-step { font-size: .82em; font-weight: bold; color: #ffd85a; margin-bottom: .2em; }
+#tut-bubble .tb-text b { color: #ffe9a3; }
+#tut-bubble .tb-sub { font-size: .85em; color: #b9cfea; }
+#tut-bubble .tb-wait { font-weight: bold; color: #9fe3ff; margin-top: .4em; }
+#tut-bubble .tb-hint { font-size: .88em; color: #ffb38a; }
+#tut-bubble .tb-row { display: flex; justify-content: space-between; align-items: center; margin-top: .55em; gap: 8px; }
+#tut-bubble button { font: inherit; font-size: .88em; border-radius: 8px; padding: .25em 1em; cursor: pointer; }
 #tut-bubble .tb-next { background: #ffd85a; color: #1b1400; border: none; font-weight: bold; }
 #tut-bubble .tb-skip { background: transparent; color: #9fb8d8; border: 1px solid #4a6a96; }
 .cx-box { font-size: 13.5px; line-height: 1.7; color: #eaf4ff; text-align: left; max-width: 460px; margin: 0 auto; }
@@ -1621,75 +1517,193 @@ CHARACTERS.scribe.hp = 105;
   const inBattle = () => curScreen === 'game-root';
   const modalOpen = () => { const m = document.getElementById('modal-overlay'); return m && m.style.display !== 'none'; };
 
-  // ================= 1. 最初の戦闘のチュートリアル =================
-  const STEPS = [
-    { t: null, text: 'ようこそ。<b>ROGUE CODE</b> では、カードを並べて小さな<b>プログラム</b>を作り、上から順に実行して戦う。' },
-    { t: '#enemy-container', text: '敵の名前の下の <b>Next:</b> は<b>予告</b>。次のターンに何をしてくるかが分かる。' },
-    { t: '#hand-row', text: '手札のカードを、上の<b>スロット</b>へドラッグして並べよう。', wait: 'place', waitText: '▶ カードを1枚スロットへ置くと進む' },
-    { t: '.target-badge, #slot-container', text: '<b>攻撃カード</b>を置くと、札の下に敵の名前のついた <b>🎯</b> のバッジが出る。これが<b>狙う敵</b>だ。バッジを<b>クリック</b>してから敵をクリックすると、狙いを変えられる。敵が複数いる戦闘で使おう。' },
-    { t: '#slot-container', text: '並べたカードは<b>左から順に</b>実行される。<b>for</b> や <b>if</b> のような「構造」のカードは、緑の閉じかっこ <b>}</b> をドラッグして、囲む範囲を決める。' },
-    { t: '.mem-bar', text: 'カードを置くと、そのコスト分の <b>MEM</b>（メモリ）を使う。足りないカードは置けない。MEM は毎ターン元に戻る。' },
-    { t: '#code-pane', text: '右の <b>CODE</b> 欄には、並べたカードが本物のコードとして出る。実行の後は、各行に結果（✔ 成功・✘ 失敗）が付く。' },
-    { t: '#btn-exec', text: '準備ができたら <b>Execute()</b> で実行しよう。', wait: 'exec', waitText: '▶ Execute() を押すと進む' },
-    { t: '#btn-end', text: '実行が終わったら <b>EndTurn()</b> で敵のターンへ。次のターンにまた手札を引く。', wait: 'end', waitText: '▶ EndTurn() を押すと進む' },
-    { t: null, text: '基本はこれだけだ。新しい種類のカードを<b>初めて手にした時</b>は、その仕組みの説明が出る。<br>説明は ⚙ 設定 からもう一度見られる。', last: true },
+  // ================= 1. 最初の戦闘のチュートリアル（2026-12-22 作り直し） =================
+  // 方針：1段につき1つのことだけ。読むより先に、実際に置く・押す。
+  // 最初の戦闘は「ゴブリン1体＋決まった順の手札」に固定し、案内と画面を必ず一致させる。
+  const LS_TGT = 'rc_tut_tgt_v1';
+  const $1 = q => document.querySelector(q);
+  const handEl = kind => { const i = G.hand.findIndex(c => c.kind === kind && G.mem >= c.cost); return i < 0 ? null : document.querySelectorAll('#hand-row .card')[i]; };
+  const slotEl = i => document.querySelectorAll('#slot-container .slot')[i];
+  const emptySlot = () => { for (let i = 0; i < G.slots.length; i++) if (!G.slots[i]) return i; return -1; };
+  const hasKind = k => G.slots.some(c => c && c.kind === k);
+  const forIdx = () => G.slots.findIndex(c => c && c.kind === 'for');
+  const inFor = k => { const f = forIdx(); if (f < 0) return false; for (let i = f + 1; i <= (G.brackets[f] || f); i++) if (G.slots[i] && G.slots[i].kind === k) return true; return false; };
+  const strayEl = kind => { const f = forIdx(), i = G.slots.findIndex((c, i) => c && c.kind === kind && !(f >= 0 && i > f && i <= (G.brackets[f] || f))); return i < 0 ? null : slotEl(i); };   // { } の外に置かれたカード
+  const foeEl = () => $1('#enemy-container .enemy-info:not(.dead)') || $1('#enemy-container');
+  const foe = () => G.enemies.find(e => e.hp > 0) || G.enemies[0];
+  const NO_MEM = 'MEM が足りない。スロットのカードを手札へドラッグすると、元に戻せる。';
+  let execTurn = 0, endedTurn = 0;   // 最後に Execute／EndTurn が終わったターン
+
+  const STEPS_ALL = [
+    { head: 'ようこそ', holes: () => [foeEl()],
+      text: () => 'カードを並べて<b>プログラム</b>を作り、敵と戦うゲームだ。<br>赤いバーの <b>HP</b> を 0 にすれば勝ち。' },
+    { head: '① カードを置く', drag: () => [handEl('attack'), slotEl(0)], done: () => hasKind('attack'),
+      text: () => '光っている <b>' + nameOf('attack') + '</b> を、左端のスロットへ<b>ドラッグ</b>しよう。',
+      todo: '攻撃のカードを置く', hint: () => handEl('attack') ? '' : NO_MEM },
+    { head: '① カードを置く', holes: () => [$1('#code-pane')],
+      text: () => '置いたカードは、ここで<b>1行のコード</b>になる。<br>カードを並べることが、プログラムを書くことだ。' },
+    { head: '① カードを置く', drag: () => [handEl('defense'), slotEl(emptySlot())], more: () => [foeEl().querySelector('.intent-text')], done: () => hasKind('defense'),
+      text: () => '敵の <b>Next:</b> は、次にしてくることの予告だ。<br>攻撃に備えて、<b>' + nameOf('defense') + '</b> をとなりに置こう。',
+      todo: '防御のカードを置く', hint: () => handEl('defense') ? '' : NO_MEM },
+    { head: '① カードを置く', holes: () => [$1('.mem-bar')],
+      text: () => 'カードを置くと <b>MEM</b> を使う。カードの左上の数字が、使う量だ。<br>残りは <b>' + G.mem + '</b>。足りないカードは置けない。' },
+    { head: '② 実行する', holes: () => [$1('#btn-exec'), $1('#slot-container')], allow: 'exec', done: () => execTurn >= G.turn,
+      text: () => '<b>Execute()</b> を押すと、カードが<b>左から順に</b>動く。', todo: 'Execute() を押す' },
+    { head: '② 実行する', holes: () => [foeEl(), $1('#player-block'), $1('#code-pane')],
+      text: () => '攻撃で敵の HP が減り、防御で盾がついた。<br>コードの右には、各行の<b>結果</b>が出ている。' },
+    { head: '② 実行する', holes: () => [$1('#btn-end')], allow: 'end', done: () => endedTurn >= 1 && !G.animating,
+      text: () => '実行できるのは、1ターンに1回。<br><b>EndTurn()</b> を押すと敵の番になり、その後に新しい手札が来る。', todo: 'EndTurn() を押す' },
+    { loop: true, head: '③ くり返す', drag: () => [forIdx() > 0 ? slotEl(forIdx()) : handEl('for'), slotEl(0)], done: () => forIdx() >= 0 && forIdx() < G.slots.length - 1,
+      text: () => '次は<b>くり返し</b>を使おう。<br><b>' + nameOf('for') + '</b> を、左端のスロットへ置く。',
+      todo: 'for のカードを置く', hint: () => forIdx() >= 0 ? '右端だと中に何も入らない。左端のスロットへ動かそう。' : handEl('for') ? '' : NO_MEM },
+    { loop: true, head: '③ くり返す', drag: () => [strayEl('attack') || handEl('attack'), slotEl(forIdx() + 1)], more: () => [$1('.bracket-open'), $1('.bracket-close')], done: () => inFor('attack'),
+      text: () => '<b>{ }</b> の中に置いたカードが、<b>2回</b>動く。<br>攻撃のカードを <b>{</b> のすぐ右に置こう。',
+      todo: '{ } の中に攻撃を置く', hint: () => hasKind('attack') ? 'そこは { } の外だ。{ のすぐ右のスロットへ動かそう。' : handEl('attack') ? '' : NO_MEM },
+    { loop: true, head: '③ くり返す', holes: () => [$1('.bracket-close') || $1('#slot-container'), $1('#slot-container')],
+      text: () => '<b>}</b> を左右にドラッグすると、くり返す<b>範囲</b>を変えられる。<br>今はこのままでいい。' },
+    { loop: true, head: '③ くり返す', holes: () => [$1('#btn-exec'), $1('#slot-container'), foeEl()], allow: 'exec', done: () => execTurn >= G.turn,
+      text: () => '<b>Execute()</b> を押して、攻撃が<b>2回</b>出るのを確かめよう。', todo: 'Execute() を押す' },
+    { head: '準備完了', holes: () => [], last: true,
+      text: () => (forIdx() >= 0 ? '1枚のカードが2回動いた。これが <b>for</b> だ。<br>' : '') + '基本はこれだけ。ここからは自由に戦おう。<br><span class="tb-sub">新しい種類のカードが来た時は、その説明が出る。</span>' },
   ];
-  let step = -1, ring, bubble, follow = null;
+  const nameOf = kind => { const c = G.hand.find(x => x.kind === kind) || G.slots.find(x => x && x.kind === kind); return c ? c.name : 'カード'; };
+  let STEPS = STEPS_ALL, step = -1, shade, rings = [], dest, ghost, ghostAnim = null, ghostKey = '', bubble, follow = null, tip = false, stepAt = 0;
   const tutActive = () => step >= 0;
+  const NS = 'http://www.w3.org/2000/svg';
   function ensureEls() {
-    if (ring) return;
-    ring = document.createElement('div'); ring.id = 'tut-ring'; document.body.appendChild(ring);
+    if (shade) return;
+    shade = document.createElementNS(NS, 'svg'); shade.id = 'tut-shade'; shade.innerHTML = '<mask id="tut-mask"><rect width="100%" height="100%" fill="#fff"/><g></g></mask><rect class="dim" width="100%" height="100%" mask="url(#tut-mask)"/>'; document.body.appendChild(shade);
+    for (let i = 0; i < 3; i++) { const r = document.createElement('div'); r.className = 'tut-ring'; document.body.appendChild(r); rings.push(r); }
+    ghost = document.createElement('div'); ghost.id = 'tut-ghost';
+    ghost.innerHTML = '<svg viewBox="0 0 24 24" width="34" height="34"><path d="M5 2l14 11-6.5 1 3.6 7-2.9 1.4-3.5-7.1L5 20z" fill="#fff" stroke="#1b1400" stroke-width="1.4" stroke-linejoin="round"/></svg>';
+    document.body.appendChild(ghost);
     bubble = document.createElement('div'); bubble.id = 'tut-bubble'; document.body.appendChild(bubble);
   }
+  const rectOf = el => { if (!el) return null; const r = el.getBoundingClientRect(); return r.width > 0 ? { l: r.left - 5, t: r.top - 5, r: r.right + 5, b: r.bottom + 5 } : null; };
+  function setVisible(on) { [shade, ghost, bubble].forEach(e => { if (e) e.style.visibility = on ? '' : 'hidden'; }); rings.forEach(e => { e.style.visibility = on ? '' : 'hidden'; }); }
   function place() {
     const s = STEPS[step]; if (!s) return;
-    const el = s.t ? s.t.split(',').map(q => document.querySelector(q.trim())).find(Boolean) : null;
-    const vw = window.innerWidth, vh = window.innerHeight, bw = 330, bh = bubble.offsetHeight || 140;
-    if (el && el.getBoundingClientRect().width > 0) {
-      const r = el.getBoundingClientRect(), pad = 6;
-      Object.assign(ring.style, { display: 'block', left: (r.left - pad) + 'px', top: (r.top - pad) + 'px', width: (r.width + pad * 2) + 'px', height: (r.height + pad * 2) + 'px' });
-      let x = r.left + r.width / 2 - bw / 2, y = r.bottom + 14;
-      if (y + bh > vh - 8) y = r.top - bh - 14;
-      if (y < 8) { y = Math.min(vh - bh - 8, Math.max(8, r.top + 10)); x = r.right + 14; if (x + bw > vw - 8) x = r.left - bw - 14; }
-      bubble.style.left = Math.max(8, Math.min(vw - bw - 8, x)) + 'px'; bubble.style.top = Math.max(8, Math.min(vh - bh - 8, y)) + 'px';
-    } else {
-      Object.assign(ring.style, { display: 'block', left: (vw / 2) + 'px', top: (vh / 2) + 'px', width: '0px', height: '0px' });
-      bubble.style.left = (vw / 2 - bw / 2) + 'px'; bubble.style.top = (vh / 2 - bh / 2) + 'px';
+    const vw = innerWidth, vh = innerHeight, d = s.drag ? s.drag() : null;
+    const els = d ? [...d, ...(s.more ? s.more() : [])] : s.holes();
+    const rs = els.map(rectOf), hs = rs.filter(Boolean);
+    shade.setAttribute('width', vw); shade.setAttribute('height', vh); shade.style.display = 'block';
+    const g0 = shade.querySelector('g'), hk = hs.map(h => [h.l, h.t, h.r - h.l, h.b - h.t].map(Math.round));
+    if (g0.dataset.k !== hk.join()) { g0.dataset.k = hk.join(); g0.innerHTML = hk.map(h => '<rect x="' + h[0] + '" y="' + h[1] + '" width="' + h[2] + '" height="' + h[3] + '" rx="8" fill="#000"/>').join(''); }
+    rings.forEach((e, i) => { const h = rs[i]; e.style.display = h ? 'block' : 'none'; if (!h) return;
+      e.classList.toggle('dest', !!d && i === 1);
+      Object.assign(e.style, { left: h.l + 'px', top: h.t + 'px', width: (h.r - h.l) + 'px', height: (h.b - h.t) + 'px' }); });
+    // カードから置き場所へ動く手の印（ドラッグ中は隠す）
+    if (d && rs[0] && rs[1] && !drag.card) {
+      const a = [(rs[0].l + rs[0].r) / 2, (rs[0].t + rs[0].b) / 2], b = [(rs[1].l + rs[1].r) / 2, (rs[1].t + rs[1].b) / 2], key = [...a, ...b].map(Math.round).join();
+      ghost.style.display = 'block';
+      if (key !== ghostKey) { ghostKey = key; if (ghostAnim) ghostAnim.cancel();
+        const tr = q => 'translate(' + q[0] + 'px,' + q[1] + 'px)';
+        ghostAnim = ghost.animate([{ transform: tr(a), opacity: 0 }, { transform: tr(a), opacity: 1, offset: .15 }, { transform: tr(b), opacity: 1, offset: .75 }, { transform: tr(b), opacity: 0 }], { duration: 1900, iterations: Infinity, easing: 'ease-in-out' }); }
+    } else ghost.style.display = 'none';
+    // 吹き出し：光っている所に重ならない位置を選ぶ
+    const k = Math.max(1, Math.min(1.7, typeof STAGE_SCALE === 'number' ? STAGE_SCALE : 1));
+    bubble.style.fontSize = (14.5 * k) + 'px';
+    const bw = bubble.offsetWidth, bh = bubble.offsetHeight, g = 14;
+    let x = vw / 2 - bw / 2, y = vh / 2 - bh / 2;
+    if (hs.length) {
+      const cand = [], cx = x => Math.max(8, Math.min(vw - bw - 8, x)), cy = y => Math.max(8, Math.min(vh - bh - 8, y));
+      hs.forEach(h => { const mx = (h.l + h.r) / 2 - bw / 2, my = (h.t + h.b) / 2 - bh / 2;
+        const c = [[mx, h.b + g], [mx, h.t - bh - g], [h.r + g, my], [h.l - bw - g, my]]; if (d) c.unshift(c.splice(1, 1)[0]);
+        c.forEach(q => cand.push([cx(q[0]), cy(q[1])])); });
+      const over = q => hs.reduce((n, h) => n + Math.max(0, Math.min(q[0] + bw, h.r) - Math.max(q[0], h.l)) * Math.max(0, Math.min(q[1] + bh, h.b) - Math.max(q[1], h.t)), 0);
+      let best = cand[0], bo = Infinity; cand.forEach(q => { const o = over(q); if (o < bo - 1) { bo = o; best = q; } });
+      x = best[0]; y = best[1];
     }
+    bubble.style.left = x + 'px'; bubble.style.top = y + 'px';
+  }
+  function tick() {
+    if (!tutActive()) return;
+    const s = STEPS[step];
+    if (!inBattle() || (G.enemies.length && G.enemies.every(e => e.hp <= 0))) { if (!executing) endTut(tip || execTurn > 0); else setVisible(false); return; }
+    if (G.plHp <= 0) return endTut(true);
+    const busy = executing || G.animating || modalOpen();
+    setVisible(!busy); if (busy) return;
+    if (s.done && s.done()) return next();
+    if (s.hint) { const h = Date.now() - stepAt > 600 ? s.hint() : '', el = bubble.querySelector('.tb-hint'); if (el.textContent !== h) el.textContent = h; }
+    place();
   }
   function show() {
-    const s = STEPS[step]; ensureEls();
-    bubble.innerHTML = '<div class="tb-step">チュートリアル ' + (step + 1) + ' / ' + STEPS.length + '</div><div>' + s.text + '</div>'
-      + (s.wait ? '<div class="tb-wait">' + s.waitText + '</div>' : '')
-      + '<div class="tb-row"><button class="tb-skip">' + (s.last ? '' : 'スキップ') + '</button>'
-      + (s.wait ? '<span></span>' : '<button class="tb-next">' + (s.last ? 'はじめる' : '次へ ▶') + '</button>') + '</div>';
-    const sk = bubble.querySelector('.tb-skip'); if (s.last) sk.style.visibility = 'hidden'; else sk.onclick = () => endTut();
+    const s = STEPS[step]; ensureEls(); stepAt = Date.now();
+    bubble.innerHTML = (tip ? '' : '<div class="tb-bar"><i style="width:' + ((step + 1) / STEPS.length * 100) + '%"></i></div>')
+      + '<div class="tb-step">' + s.head + '</div><div class="tb-text">' + s.text() + '</div>'
+      + (s.todo ? '<div class="tb-wait">▶ ' + s.todo + '</div>' : '') + (s.hint ? '<div class="tb-hint"></div>' : '')
+      + '<div class="tb-row"><button class="tb-skip">スキップ</button>'
+      + (s.done ? '<span></span>' : '<button class="tb-next">' + (tip ? 'わかった' : s.last ? 'はじめる' : '次へ ▶') + '</button>') + '</div>';
+    const sk = bubble.querySelector('.tb-skip'); if (s.last) sk.style.visibility = 'hidden'; else sk.onclick = () => endTut(true);
     const nx = bubble.querySelector('.tb-next'); if (nx) nx.onclick = () => next();
-    bubble.style.display = 'block'; place();
-    clearInterval(follow); follow = setInterval(place, 250);
+    bubble.style.display = 'block'; setVisible(true); place();
+    document.body.classList.add('tut-on'); document.body.classList.toggle('tut-tip', tip);
+    clearInterval(follow); follow = setInterval(tick, 120);
     try { sfx('tick'); } catch (e) {}
   }
-  function next() { step++; if (step >= STEPS.length) return endTut(); show(); }
-  function endTut() {
-    step = -1; lsSet(LS_TUT, '1'); clearInterval(follow);
-    if (ring) ring.style.display = 'none'; if (bubble) bubble.style.display = 'none';
-    setTimeout(flushConcepts, 300);
+  function next() { if (STEPS[step] && STEPS[step].loop && STEPS[step].allow) seen.loopFor = 1; step++; if (step >= STEPS.length) return endTut(true); show(); }
+  function endTut(finished) {
+    clearInterval(follow); step = -1; document.body.classList.remove('tut-on', 'tut-tip');
+    if (finished) { if (tip) lsSet(LS_TGT, '1'); else lsSet(LS_TUT, '1'); }
+    tip = false; ghostKey = ''; if (ghostAnim) { ghostAnim.cancel(); ghostAnim = null; }
+    [shade, ghost, bubble, ...rings].forEach(e => { if (e) e.style.display = 'none'; });
+    saveSeen(); setTimeout(flushConcepts, 300);
   }
-  function signal(kind) { if (tutActive() && STEPS[step].wait === kind) setTimeout(next, kind === 'end' ? 900 : 250); }
-  window.startTutorial = function () { step = 0; show(); };
+  // 札の絵を掴むと、ブラウザ標準の画像ドラッグが始まって札を離せなくなる。それを止める
+  document.addEventListener('dragstart', ev => { if (ev.target.closest && ev.target.closest('#app')) ev.preventDefault(); });
+  // 案内と違うボタンを押した時は、進めずに吹き出しを揺らして知らせる
+  document.addEventListener('click', ev => {
+    if (!tutActive() || !ev.target.closest) return;
+    const k = ev.target.closest('#btn-exec') ? 'exec' : ev.target.closest('#btn-end') ? 'end' : '';
+    if (!k || STEPS[step].allow === k) return;
+    ev.stopImmediatePropagation(); ev.preventDefault();
+    if (bubble.animate) bubble.animate([{ translate: '0' }, { translate: '-8px' }, { translate: '8px' }, { translate: '0' }], { duration: 260 });
+  }, true);
+  window.startTutorial = function () {
+    execTurn = 0; endedTurn = 0; tip = false;
+    const loop = [...G.hand, ...G.deck].some(c => c.kind === 'for' && c.id === 'for');
+    STEPS = STEPS_ALL.filter(s => loop || !s.loop); step = 0; show();
+  };
 
+  // 敵が2体以上いて、攻撃カードを初めて置いた時だけ、狙いの変え方を教える
+  function targetTip() {
+    if (tutActive() || executing || G.animating || modalOpen() || !inBattle() || lsGet(LS_TUT, '') !== '1' || lsGet(LS_TGT, '') === '1') return;
+    if (drag.card || G.enemies.filter(e => e.hp > 0).length < 2 || !$1('.target-badge')) return;
+    tip = true; STEPS = [{ head: '狙う敵を選ぶ', holes: () => [$1('.target-badge'), $1('#enemy-container')],
+      text: () => '敵が2体以上いる時は、攻撃する相手を選べる。<br><b>敵の名前のバッジ</b>をクリックして、狙いたい<b>敵</b>をクリックしよう。' }];
+    step = 0; show();
+  }
+
+  // 最初の戦闘の手札：1ターン目＝攻撃2・防御3、2ターン目＝for・攻撃・残り
+  function arrangeCards() {
+    const all = [...G.hand, ...G.deck], take = f => { const i = all.findIndex(f); return i < 0 ? null : all.splice(i, 1)[0]; };
+    const id = x => c => c.id === x, n = G.hand.length;
+    const t2 = [take(id('for')), take(id('atk'))].filter(Boolean);
+    const t1 = [take(id('atk')), take(id('def')), take(id('atk')), take(id('def')), take(id('def'))].filter(Boolean).slice(0, n);
+    while (t1.length < n && all.length) t1.push(all.shift());
+    G.hand = t1; G.deck = [...all, ...t2.reverse()];   // 山札は後ろから引く
+  }
   const _sb = startBattleNode;
-  startBattleNode = function () {
+  startBattleNode = function (node) {
+    if (tutActive()) endTut(false);
+    const lesson = lsGet(LS_TUT, '') !== '1' && node && node.type === 'battle' && !window.__dbgEnemies;
+    if (lesson) window.__dbgEnemies = ['goblin'];
     const r = _sb.apply(this, arguments);
-    if (lsGet(LS_TUT, '') !== '1' && !tutActive()) { let n = 0; const tryStart = () => { if (tutActive() || lsGet(LS_TUT, '') === '1') return; const ac = document.getElementById('act-card'); if (inBattle() && !(ac && ac.classList.contains('on')) && !modalOpen()) window.startTutorial(); else if (++n < 1500) setTimeout(tryStart, 400); }; setTimeout(tryStart, 1200); }
+    if (lesson) {
+      try { arrangeCards(); queue.length = 0; render(); } catch (e) {}
+      const seq = G.enemies; let n = 0;
+      const tryStart = () => { if (tutActive() || lsGet(LS_TUT, '') === '1' || G.enemies !== seq) return; const ac = document.getElementById('act-card');
+        if (inBattle() && !(ac && ac.classList.contains('on')) && !modalOpen()) window.startTutorial(); else if (++n < 1500) setTimeout(tryStart, 400); };
+      setTimeout(tryStart, 1200);
+    }
     return r;
   };
   const _dh = dropFromHandToSlot;
-  dropFromHandToSlot = function () { const r = _dh.apply(this, arguments); try { if ((G.slots || []).some(c => c)) signal('place'); } catch (e) {} return r; };
+  dropFromHandToSlot = function () { const r = _dh.apply(this, arguments); setTimeout(targetTip, 350); return r; };
   const _oe = onExecute;
-  onExecute = async function () { executing = true; try { return await _oe.apply(this, arguments); } finally { executing = false; signal('exec'); setTimeout(flushConcepts, 400); } };
+  onExecute = async function () { const t = G.turn; executing = true; try { return await _oe.apply(this, arguments); } finally { executing = false; execTurn = t; setTimeout(flushConcepts, 400); } };
   const _oet = onEndTurn;
-  onEndTurn = async function () { const r = await _oet.apply(this, arguments); signal('end'); return r; };
+  onEndTurn = async function () { const t = G.turn; const r = await _oet.apply(this, arguments); endedTurn = t; return r; };
 
   // ================= 2. 初めて見た仕組みの説明 =================
   const K = (...a) => a;
@@ -1757,12 +1771,13 @@ CHARACTERS.scribe.hp = 105;
     return null;
   }
   const queue = [];
-  function noteCards(cards) { (cards || []).forEach(c => { const k = conceptOf(c); if (k && !seen[k] && !queue.includes(k)) queue.push(k); }); }
+  function noteCards(cards) { (cards || []).forEach(c => { const k = conceptOf(c); if (k === 'loop' && c.kind === 'for' && seen.loopFor) return; if (k && !seen[k] && !queue.includes(k)) queue.push(k); }); }
   let showing = false;
   function flushConcepts() {
     if (showing || !queue.length || tutActive() || executing || modalOpen()) return;
     if (lsGet(LS_TUT, '') !== '1' && inBattle()) { setTimeout(flushConcepts, 800); return; }
     const k = queue.shift(); if (seen[k]) return flushConcepts();
+    if (k === 'loop' && seen.loopFor && ![...G.hand, ...G.slots].some(c => c && conceptOf(c) === 'loop' && c.kind !== 'for')) return flushConcepts();
     const d = CONCEPTS[k]; seen[k] = 1; saveSeen(); showing = true;
     document.getElementById('modal-body').innerHTML = '<div class="cx-box"><div class="cx-tag">新しい仕組み</div><div>' + d.body + '</div>'
       + (d.code ? '<pre>' + d.code.replace(/</g, '&lt;') + '</pre>' : '') + (d.rule ? '<div class="cx-rule">' + d.rule + '</div>' : '')
@@ -1782,13 +1797,13 @@ CHARACTERS.scribe.hp = 105;
   pickByRarity = function () { const out = _pr.apply(this, arguments); try { noteCards(out); if (queue.length) setTimeout(flushConcepts, 900); } catch (e) {} return out; };
 
   // ================= 3. 設定から見直す =================
-  window.resetTutorial = function () { lsSet(LS_TUT, ''); seen = {}; saveSeen(); queue.length = 0;
-    try { addLog('チュートリアルと仕組みの説明をリセットした（次の戦闘から表示）', 'info'); } catch (e) {} closeModal(); if (inBattle()) setTimeout(window.startTutorial, 300); };
+  window.resetTutorial = function () { lsSet(LS_TUT, ''); lsSet(LS_TGT, ''); seen = {}; saveSeen(); queue.length = 0;
+    try { addLog('チュートリアルと仕組みの説明をリセットした（次の戦闘から表示）', 'info'); } catch (e) {} closeModal(); };
   const _os = openSettingsModal;
   openSettingsModal = function () {
     const r = _os.apply(this, arguments);
     try { const b = document.getElementById('modal-body'); const row = document.createElement('div'); row.className = 'settings-row';
-      row.innerHTML = '<label>📖 チュートリアル</label><button class="node-btn" onclick="resetTutorial()">チュートリアルと説明をもう一度</button>';
+      row.innerHTML = '<label>📖 チュートリアル</label><button class="node-btn" onclick="resetTutorial()">次の戦闘でもう一度見る</button>';
       const last = [...b.querySelectorAll('.settings-row')].pop(); if (last) b.insertBefore(row, last); else b.appendChild(row); } catch (e) {}
     return r;
   };
