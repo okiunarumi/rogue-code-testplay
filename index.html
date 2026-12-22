@@ -381,7 +381,7 @@ body.stack{overflow:auto;height:auto}
 
 (function(){
   var K="rc_hub_v1", st={pid:"",steps:{}};
-  try{var s=JSON.parse(localStorage.getItem(K)||"null"); if(s) st={pid:s.pid||"",steps:s.steps||{}};}catch(e){}
+  try{var s=JSON.parse(localStorage.getItem(K)||"null"); if(s) st={pid:s.pid||"",steps:s.steps||{},pids:s.pids||(s.pid?[s.pid]:[])};}catch(e){}
   function save(){try{localStorage.setItem(K,JSON.stringify(st));}catch(e){}}
   var $=function(i){return document.getElementById(i)}, all=function(q){return [].slice.call(document.querySelectorAll(q))};
   var calm=matchMedia("(prefers-reduced-motion:reduce)").matches, busy=false, view=null, stack=false;
@@ -481,16 +481,18 @@ body.stack{overflow:auto;height:auto}
       if(live)requestAnimationFrame(f);else x.clearRect(0,0,c.width,c.height);})(t0);
   }
 
-  $("pidform").onsubmit=function(e){e.preventDefault();var v=norm($("pid").value);$("piderr").hidden=!!v;if(!v){$("pid").focus();fitNow();return;}st.pid=v;view=null;$("pid").blur();save();stage(now());render();};
+  $("pidform").onsubmit=function(e){e.preventDefault();var v=norm($("pid").value);$("piderr").hidden=!!v;if(!v){$("pid").focus();fitNow();return;}st.pid=v;st.pids=st.pids||[];if(st.pids.indexOf(v)<0)st.pids.push(v);view=null;$("pid").blur();save();stage(now());render();};
   all(".copy").forEach(function(b){b.onclick=function(){try{navigator.clipboard.writeText(st.pid).then(function(){b.textContent="コピーした";setTimeout(function(){b.textContent="番号をコピー";},2000);});}catch(e){}};});
   all(".slot").forEach(function(b){b.onclick=function(){if(busy)return;var i=+b.dataset.go;view=i===now()?null:i;render();if(!stack)front(W.n);};});
   $("play").onclick=function(){$("frame").hidden=false;document.body.classList.add("playing");$("gf").src="game.html";$("gf").focus();};
   $("stop").onclick=function(){$("gf").removeAttribute("src");$("frame").hidden=true;document.body.classList.remove("playing");setTimeout(render,200);};
-  $("clear").onclick=function(){menu(false);st={pid:"",steps:{}};view=null;save();stage(0);render();front(W.n);};
+  /* 次の参加者へ：番号・進み具合と、ゲームの「説明を見た」印を消す。プレイの記録は残す（コピーには今の参加者の分だけ入る） */
+  $("clear").onclick=function(){menu(false);["rc_tut_v1","rc_tut_ch_v1","rc_tut_tgt_v1","rc_tut_bug_v1","rc_seen_concepts_v1"].forEach(function(k){try{localStorage.removeItem(k);}catch(e){}});st={pid:"",steps:{},pids:[]};view=null;save();stage(0);render();front(W.n);};
   addEventListener("storage",refreshLog);addEventListener("focus",refreshLog);
   function csv(rows,cols){var q=function(v){v=v==null?"":String(v);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;};return [cols.join(",")].concat(rows.map(function(r){return cols.map(function(c){return q(r[c]);}).join(",");})).join("\n");}
   function buildLog(){var d={};try{d=JSON.parse(localStorage.getItem("rc_playlog_v1")||"{}");}catch(e){}
-    var runs=d.runs||[],bs=d.battles||[],ex=d.execs||[];
+    var mine=function(r){return !st.pids||!st.pids.length||st.pids.indexOf(r.pid)>=0;};
+    var runs=(d.runs||[]).filter(mine),bs=(d.battles||[]).filter(mine),ex=(d.execs||[]).filter(mine);
     var rc=["run_id","pid","char","tier","start","end","outcome","layers"];
     var bc=["battle_id","run_id","pid","start","end","result","duration_sec","node_type","layer","enemies","turns","executes","target_changed","take_backs","program_len_max","n_for","n_while","n_if","n_else","n_try","n_func","n_switch","bug_in_program","mem_errors","hp_start","hp_end"];
     var ec=["battle_id","pid","turn","program_len","bug","slots"];
