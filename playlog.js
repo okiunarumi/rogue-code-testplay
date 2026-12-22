@@ -75,13 +75,12 @@
   var _al = addLog;
   addLog = function (msg) {
     try { if (bat && String(msg).indexOf('MEMが足りません') >= 0) bat.mem_errors++; } catch (e) {}
+    // 狙いの変更（敵をクリックして決めた時のログを数える）
+    try { if (bat && String(msg).indexOf(' の対象 → ') >= 0) { bat.target_changed++; save(); } } catch (e) {}
     return _al.apply(this, arguments);
   };
 
 
-  // 狙いの変更（チップのクリック）
-  var _cc = cycleCardTarget;
-  cycleCardTarget = function () { try { if (bat) { bat.target_changed++; save(); } } catch (e) {} return _cc.apply(this, arguments); };
   // 札をスロットから戻した回数（ドラッグ・クリック・BUGの除去）
   var _rc = returnCardFromSlot;
   returnCardFromSlot = function (idx) { try { if (bat && G.slots[idx]) { bat.take_backs++; save(); } } catch (e) {} return _rc.apply(this, arguments); };

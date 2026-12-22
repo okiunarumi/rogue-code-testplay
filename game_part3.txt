@@ -1,5 +1,4 @@
-val, 'sizeof(hand)=' + n); },
-    calloc: async c => { try { memRecoverFx(); } catch (e) {} G.maxMem += c.val; G.mem += c.val; G.mallocDebt += c.val; addLog('calloc(' + c.val + '): MEMを' + c.val + '借りた（ターン終了に反動）', 'info'); note(c, '✔ MEM+' + c.val + '（借り ' + G.mallocDebt + '）、ブロック+' + c.blk); return runDefenseEffect(c.blk, 'calloc()'); },
+  calloc: async c => { try { memRecoverFx(); } catch (e) {} G.maxMem += c.val; G.mem += c.val; G.mallocDebt += c.val; addLog('calloc(' + c.val + '): MEMを' + c.val + '借りた（ターン終了に反動）', 'info'); note(c, '✔ MEM+' + c.val + '（借り ' + G.mallocDebt + '）、ブロック+' + c.blk); return runDefenseEffect(c.blk, 'calloc()'); },
   });
 
   // ---- try / catch / finally（書き直し：throw で残りを飛ばす、catch の中を数える、try 成功のブロック、catch の片付け、finally）----
@@ -1625,9 +1624,9 @@ CHARACTERS.scribe.hp = 105;
   // ================= 1. 最初の戦闘のチュートリアル =================
   const STEPS = [
     { t: null, text: 'ようこそ。<b>ROGUE CODE</b> では、カードを並べて小さな<b>プログラム</b>を作り、上から順に実行して戦う。' },
-    { t: '#enemy-container', text: '敵の頭の上の文字は<b>予告</b>。次のターンに何をしてくるかが分かる。' },
+    { t: '#enemy-container', text: '敵の名前の下の <b>Next:</b> は<b>予告</b>。次のターンに何をしてくるかが分かる。' },
     { t: '#hand-row', text: '手札のカードを、上の<b>スロット</b>へドラッグして並べよう。', wait: 'place', waitText: '▶ カードを1枚スロットへ置くと進む' },
-    { t: '.target-badge, #slot-container', text: '<b>攻撃カード</b>を置くと、スロットの右上に <b>🎯</b> のバッジが出る。これが<b>狙う敵</b>だ。バッジを<b>クリック</b>すると、狙う敵を次の敵に切り替えられる。敵が複数いる戦闘では、倒したい敵に合わせて切り替えよう。' },
+    { t: '.target-badge, #slot-container', text: '<b>攻撃カード</b>を置くと、札の下に敵の名前のついた <b>🎯</b> のバッジが出る。これが<b>狙う敵</b>だ。バッジを<b>クリック</b>してから敵をクリックすると、狙いを変えられる。敵が複数いる戦闘で使おう。' },
     { t: '#slot-container', text: '並べたカードは<b>左から順に</b>実行される。<b>for</b> や <b>if</b> のような「構造」のカードは、緑の閉じかっこ <b>}</b> をドラッグして、囲む範囲を決める。' },
     { t: '.mem-bar', text: 'カードを置くと、そのコスト分の <b>MEM</b>（メモリ）を使う。足りないカードは置けない。MEM は毎ターン元に戻る。' },
     { t: '#code-pane', text: '右の <b>CODE</b> 欄には、並べたカードが本物のコードとして出る。実行の後は、各行に結果（✔ 成功・✘ 失敗）が付く。' },
@@ -1644,7 +1643,7 @@ CHARACTERS.scribe.hp = 105;
   }
   function place() {
     const s = STEPS[step]; if (!s) return;
-    const el = s.t ? document.querySelector(s.t) : null;
+    const el = s.t ? s.t.split(',').map(q => document.querySelector(q.trim())).find(Boolean) : null;
     const vw = window.innerWidth, vh = window.innerHeight, bw = 330, bh = bubble.offsetHeight || 140;
     if (el && el.getBoundingClientRect().width > 0) {
       const r = el.getBoundingClientRect(), pad = 6;
